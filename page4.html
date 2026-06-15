@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discussion Hours - 群聊互动</title>
+    <style>
+        :root {
+            --bg-1: #eef5ff;
+            --bg-2: #dfeaff;
+            --bg-3: #d5e2fb;
+            --ink: #101827;
+            --muted: #6a768f;
+            --blue: #4b8dff;
+            --wa-green: #d9fdd3;
+            --wa-line: #d4dde9;
+            --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            --title-font: "Bahnschrift", "Segoe UI Variable Display", "Trebuchet MS", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: var(--ui-font);
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 18% 18%, rgba(255,255,255,0.96) 0, rgba(255,255,255,0.34) 16%, transparent 34%),
+                radial-gradient(circle at 82% 16%, rgba(255,255,255,0.84) 0, rgba(255,255,255,0.18) 18%, transparent 34%),
+                radial-gradient(circle at 30% 78%, rgba(175, 206, 255, 0.18) 0, transparent 35%),
+                linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
+            position: relative;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(90px);
+            opacity: 0.45;
+            z-index: 0;
+        }
+
+        body::before {
+            width: 340px;
+            height: 340px;
+            left: -8%;
+            top: 14%;
+            background: rgba(184, 214, 255, 0.34);
+        }
+
+        body::after {
+            width: 380px;
+            height: 380px;
+            right: -8%;
+            bottom: 8%;
+            background: rgba(214, 228, 255, 0.3);
+        }
+
+        .bg-geometry {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-geometry::before,
+        .bg-geometry::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .bg-geometry::before {
+            background:
+                linear-gradient(115deg, transparent 0 43%, rgba(86, 124, 206, 0.11) 43.2%, transparent 43.4%) 0 0 / 100% 100%,
+                linear-gradient(65deg, transparent 0 58%, rgba(86, 124, 206, 0.09) 58.2%, transparent 58.4%) 0 0 / 100% 100%,
+                linear-gradient(90deg, rgba(92, 126, 198, 0.09) 0 1px, transparent 1px) 0 0 / 92px 92px,
+                linear-gradient(0deg, rgba(92, 126, 198, 0.08) 0 1px, transparent 1px) 0 0 / 92px 92px;
+            opacity: 0.68;
+            animation: geometryShift 26s ease-in-out infinite alternate;
+        }
+
+        .bg-geometry::after {
+            left: 50%;
+            top: 48%;
+            width: 76vw;
+            height: 76vw;
+            max-width: 980px;
+            max-height: 980px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, transparent 0 23%, rgba(78, 124, 224, 0.12) 23.2% 23.45%, transparent 23.7% 37%, rgba(78, 124, 224, 0.09) 37.2% 37.45%, transparent 37.7% 52%, rgba(78, 124, 224, 0.08) 52.2% 52.45%, transparent 52.7%);
+            opacity: 0.84;
+            animation: ringBreath 18s ease-in-out infinite alternate;
+        }
+
+        .bg-bubbles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-bubble {
+            position: absolute;
+            border: 1.5px solid rgba(124, 159, 228, 0.12);
+            border-radius: 999px;
+            background: transparent;
+            animation: bubbleFloat 18s ease-in-out infinite alternate;
+        }
+
+        .bg-bubble::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            bottom: -8px;
+            left: 22%;
+            transform: rotate(45deg);
+            border-right: 1.5px solid rgba(124, 159, 228, 0.12);
+            border-bottom: 1.5px solid rgba(124, 159, 228, 0.12);
+            background: transparent;
+        }
+
+        .bubble-a {
+            width: 180px;
+            height: 112px;
+            left: 6%;
+            top: 16%;
+            animation-duration: 22s;
+        }
+
+        .bubble-b {
+            width: 132px;
+            height: 88px;
+            right: 10%;
+            top: 20%;
+            animation-duration: 19s;
+            animation-delay: -6s;
+        }
+
+        .bubble-c {
+            width: 164px;
+            height: 96px;
+            left: 12%;
+            bottom: 18%;
+            animation-duration: 24s;
+            animation-delay: -10s;
+        }
+
+        .bubble-d {
+            width: 120px;
+            height: 74px;
+            right: 14%;
+            bottom: 14%;
+            animation-duration: 21s;
+            animation-delay: -4s;
+        }
+
+        .particle-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-topics {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-topic {
+            position: absolute;
+            max-width: min(320px, 28vw);
+            padding: 10px 14px;
+            border-radius: 20px;
+            color: rgba(20, 46, 92, 0.34);
+            font-size: 18px;
+            line-height: 1.45;
+            letter-spacing: 0.01em;
+            background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 100%);
+            border: 1px solid rgba(100, 136, 208, 0.1);
+            box-shadow: 0 10px 24px rgba(121, 146, 198, 0.04);
+            backdrop-filter: blur(8px);
+            transform: translate3d(0, 0, 0) rotate(var(--rotate, 0deg));
+            animation: topicFloat var(--duration, 24s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+            white-space: normal;
+        }
+
+        .bg-topic strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 14px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(36, 68, 121, 0.26);
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(111, 149, 229, 0.95) 0%, rgba(89, 130, 221, 0.58) 42%, rgba(89, 130, 221, 0) 76%);
+            opacity: 0.4;
+            will-change: transform;
+        }
+
+        @keyframes bubbleFloat {
+            0% {
+                transform: translate3d(0, 0, 0);
+                opacity: 0.7;
+            }
+            50% {
+                transform: translate3d(10px, -14px, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate3d(-8px, -28px, 0);
+                opacity: 0.76;
+            }
+        }
+
+        @keyframes geometryShift {
+            0% {
+                transform: translate3d(0, 0, 0) scale(1);
+                opacity: 0.62;
+            }
+            50% {
+                transform: translate3d(8px, -10px, 0) scale(1.015);
+                opacity: 0.74;
+            }
+            100% {
+                transform: translate3d(-10px, 12px, 0) scale(0.992);
+                opacity: 0.66;
+            }
+        }
+
+        @keyframes ringBreath {
+            0% {
+                transform: translate(-50%, -50%) scale(0.985) rotate(0deg);
+                opacity: 0.74;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.02) rotate(6deg);
+                opacity: 0.88;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0.995) rotate(-5deg);
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes topicFloat {
+            0% {
+                transform: translate3d(0, 0, 0) rotate(var(--rotate, 0deg));
+                opacity: 0.46;
+            }
+            50% {
+                transform: translate3d(var(--drift-x, 12px), calc(var(--drift-y, -24px) * 0.55), 0) rotate(calc(var(--rotate, 0deg) + 1.5deg));
+                opacity: 0.62;
+            }
+            100% {
+                transform: translate3d(calc(var(--drift-x, 12px) * -0.7), var(--drift-y, -24px), 0) rotate(calc(var(--rotate, 0deg) - 1.5deg));
+                opacity: 0.5;
+            }
+        }
+
+        .page {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            padding: 24px 34px 20px;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 30;
+        }
+
+        .back-link {
+            width: 62px;
+            height: 62px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.78);
+            box-shadow: 0 10px 22px rgba(132, 154, 196, 0.14);
+            color: #6b7488;
+            font-size: 34px;
+            position: relative;
+            z-index: 31;
+        }
+
+        .page-kicker {
+            font-size: 13px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #5e7298;
+        }
+
+        .stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            min-height: 0;
+            transform: translateY(-120px);
+        }
+
+        .phone-title-wrap {
+            text-align: center;
+            padding-top: 8px;
+        }
+
+        .phone-title {
+            margin: 0;
+            font-family: var(--title-font);
+            font-size: 32px;
+            letter-spacing: 0.08em;
+            color: #0f1a2e;
+        }
+
+        .phone-subtitle {
+            margin-top: 10px;
+            font-size: 15px;
+            color: #60728f;
+            letter-spacing: 0.06em;
+        }
+
+        .phone-zone {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .phone-shell {
+            width: min(420px, 32vw);
+            min-width: 360px;
+            height: 700px;
+            border-radius: 34px;
+            padding: 12px;
+            background: linear-gradient(180deg, #222831 0%, #0f1318 100%);
+            box-shadow: 0 28px 52px rgba(47, 59, 87, 0.22);
+        }
+
+        .phone-screen {
+            height: 100%;
+            border-radius: 26px;
+            overflow: hidden;
+            background: #efeae2;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            position: relative;
+        }
+
+        .wa-header {
+            background: #f0f2f5;
+            border-bottom: 1px solid var(--wa-line);
+            padding: 16px 16px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .wa-group-avatars {
+            display: flex;
+            margin-right: 2px;
+        }
+
+        .wa-mini {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid #f0f2f5;
+            margin-left: -8px;
+            background: white;
+        }
+
+        .wa-mini:first-child { margin-left: 0; }
+
+        .wa-mini img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            transform: translate(var(--img-x, 0), var(--img-y, 0)) scale(var(--img-scale, 1));
+        }
+
+        .wa-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #111b21;
+        }
+
+        .wa-subtitle {
+            margin-top: 2px;
+            font-size: 12px;
+            color: #667781;
+        }
+
+        .wa-body {
+            position: relative;
+            padding: 14px 14px 18px;
+            overflow-y: auto;
+            background:
+                linear-gradient(rgba(239,234,226,0.96), rgba(239,234,226,0.96)),
+                radial-gradient(circle at 22% 18%, rgba(193, 221, 255, 0.16) 0, transparent 22%),
+                radial-gradient(circle at 78% 82%, rgba(177, 213, 255, 0.16) 0, transparent 24%);
+        }
+
+        .wa-message {
+            max-width: 84%;
+            margin-bottom: 10px;
+            padding: 8px 10px 7px;
+            border-radius: 10px;
+            box-shadow: 0 1px 0 rgba(11,20,26,0.08);
+            position: relative;
+        }
+
+        .wa-message.user {
+            margin-left: auto;
+            background: var(--wa-green);
+            border-top-right-radius: 2px;
+        }
+
+        .wa-message.reply {
+            background: #ffffff;
+            border-top-left-radius: 2px;
+        }
+
+        .wa-speaker {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #5f7bc8;
+        }
+
+        .wa-text {
+            font-size: 13px;
+            line-height: 1.48;
+            color: #111b21;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .wa-time {
+            margin-top: 4px;
+            font-size: 10px;
+            color: #667781;
+            text-align: right;
+        }
+
+        .wa-composer {
+            background: #f0f2f5;
+            border-top: 1px solid var(--wa-line);
+            padding: 10px 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .wa-input-wrap {
+            flex: 1;
+            background: white;
+            border-radius: 999px;
+            padding: 10px 14px;
+            box-shadow: inset 0 0 0 1px rgba(213, 219, 226, 0.9);
+        }
+
+        .wa-input {
+            width: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            font-size: 14px;
+            color: #2d3b58;
+            font-family: inherit;
+        }
+
+        .wa-send {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 0;
+            cursor: pointer;
+            background: #00a884;
+            color: white;
+            font-size: 18px;
+            box-shadow: 0 10px 18px rgba(0, 168, 132, 0.18);
+        }
+
+        .avatar-picker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding-top: 8px;
+        }
+
+        .picker-btn {
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.16s ease, opacity 0.16s ease;
+            opacity: 0.72;
+        }
+
+        .picker-btn:hover,
+        .picker-btn.active {
+            transform: translateY(-4px) scale(1.04);
+            opacity: 1;
+        }
+
+        .picker-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 48% 34%, rgba(255,255,255,0.98) 0%, rgba(241,246,255,0.95) 100%);
+            box-shadow: 0 12px 24px rgba(121, 146, 198, 0.12);
+            border: 5px solid rgba(244,248,255,0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .picker-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            transform: translate(var(--img-x, 0), var(--img-y, 0)) scale(var(--img-scale, 1));
+        }
+
+        .picker-name {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #3f4a63;
+        }
+
+        .persona-lin { --img-scale: 1.04; --img-y: 16px; }
+        .persona-vera { --img-scale: 1.18; --img-y: 10px; }
+        .persona-su { --img-scale: 1.22; --img-y: 12px; }
+        .persona-chen { --img-scale: 1.18; --img-y: 10px; }
+        .persona-doug { --img-scale: 1.3; --img-y: 14px; --img-x: 2px; }
+        .persona-xihe { --img-scale: 1.18; --img-y: 10px; }
+        .persona-akashi { --img-scale: 1.18; --img-y: 12px; }
+
+        @media (max-width: 1220px) {
+            .stage { gap: 14px; }
+            .phone-shell { width: min(440px, 90vw); min-width: 0; }
+            .bg-topic { max-width: 34vw; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-geometry"></div>
+    <div class="bg-bubbles">
+        <div class="bg-bubble bubble-a"></div>
+        <div class="bg-bubble bubble-b"></div>
+        <div class="bg-bubble bubble-c"></div>
+        <div class="bg-bubble bubble-d"></div>
+    </div>
+    <div class="particle-layer" id="particle-layer"></div>
+    <div class="bg-topics" aria-hidden="true">
+        <div class="bg-topic" style="left: 5%; top: 14%; --rotate: -6deg; --drift-x: 16px; --drift-y: -34px; --duration: 23s;">
+            <strong>AI & Employment</strong>
+            AI 会不会大幅减少人类的工作岗位？
+        </div>
+        <div class="bg-topic" style="right: 6%; top: 11%; --rotate: 5deg; --drift-x: -12px; --drift-y: -28px; --duration: 20s; --delay: -6s;">
+            <strong>AI & Ethics</strong>
+            AI 能否介入生死相关的抉择？
+        </div>
+        <div class="bg-topic" style="left: 3%; top: 41%; --rotate: -4deg; --drift-x: 14px; --drift-y: -22px; --duration: 26s; --delay: -9s;">
+            <strong>AI & Privacy</strong>
+            AI 的普及会不会严重侵犯个人隐私？
+        </div>
+        <div class="bg-topic" style="right: 4%; top: 38%; --rotate: 4deg; --drift-x: -10px; --drift-y: -32px; --duration: 22s; --delay: -4s;">
+            <strong>AI & Copyright</strong>
+            AI 生成的内容该不该拥有著作权？
+        </div>
+        <div class="bg-topic" style="left: 10%; bottom: 26%; --rotate: -5deg; --drift-x: 12px; --drift-y: -26px; --duration: 21s; --delay: -11s;">
+            <strong>AI & Learning</strong>
+            使用 AI 学习工具会不会让学生变懒、丧失思考能力？
+        </div>
+        <div class="bg-topic" style="right: 8%; bottom: 24%; --rotate: 6deg; --drift-x: -16px; --drift-y: -24px; --duration: 25s; --delay: -7s;">
+            <strong>AI & Bias</strong>
+            算法偏见会不会加剧社会的贫富与阶层差距？
+        </div>
+        <div class="bg-topic" style="left: 20%; bottom: 8%; --rotate: -3deg; --drift-x: 18px; --drift-y: -18px; --duration: 24s; --delay: -2s;">
+            <strong>AI & Risk</strong>
+            不断发展的强 AI，未来会不会对人类造成威胁？
+        </div>
+        <div class="bg-topic" style="right: 20%; bottom: 9%; --rotate: 3deg; --drift-x: -18px; --drift-y: -18px; --duration: 27s; --delay: -13s;">
+            <strong>AI & Companionship</strong>
+            AI 虚拟伴侣能不能替代真人之间的情感陪伴？
+        </div>
+        <div class="bg-topic" style="left: 33%; top: 6%; --rotate: -2deg; --drift-x: 10px; --drift-y: -20px; --duration: 19s; --delay: -5s;">
+            <strong>AI & Liability</strong>
+            AI 犯错造成损失，责任应该由谁来承担？
+        </div>
+        <div class="bg-topic" style="right: 30%; bottom: 4%; --rotate: 2deg; --drift-x: -12px; --drift-y: -16px; --duration: 28s; --delay: -8s;">
+            <strong>AI & Creativity</strong>
+            AI 批量创作作品，会不会冲击人类原创艺术？
+        </div>
+    </div>
+    <main class="page">
+        <div class="topbar">
+            <a class="back-link" id="back-link" href="./page2.html" aria-label="返回上一页">←</a>
+            <div class="page-kicker">Free Discussion Mode</div>
+        </div>
+
+        <section class="stage">
+            <div class="phone-title-wrap">
+                <h1 class="phone-title">一起来聊聊吧</h1>
+                <div class="phone-subtitle">自由选择三位人物，然后把问题直接发进群聊</div>
+            </div>
+
+            <section class="phone-zone">
+                <div class="phone-shell">
+                    <div class="phone-screen">
+                        <div class="wa-header">
+                            <div class="wa-group-avatars" id="wa-group-avatars"></div>
+                            <div>
+                                <div class="wa-title">AI Roundtable Group</div>
+                                <div class="wa-subtitle" id="wa-subtitle">3 位嘉宾在线</div>
+                            </div>
+                        </div>
+
+                        <div class="wa-body" id="wa-body"></div>
+
+                        <div class="wa-composer">
+                            <div class="wa-input-wrap">
+                                <input class="wa-input" id="wa-input" type="text" placeholder="想说什么都可以……" />
+                            </div>
+                            <button class="wa-send" id="wa-send" type="button">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <div class="avatar-picker" id="avatar-picker"></div>
+    </main>
+
+    <script src="./answers-general.js"></script>
+    <script>
+        const PEOPLE = [
+            { name: "林怀瑾", avatar: "./assets/guests/lin-huaijin.png", persona: "persona-lin" },
+            { name: "维拉·柯尔", avatar: "./assets/guests/vera.png", persona: "persona-vera" },
+            { name: "苏格拉翁", avatar: "./assets/guests/sugelaweng.png", persona: "persona-su" },
+            { name: "陈砚秋", avatar: "./assets/guests/chen-yanqiu.png", persona: "persona-chen" },
+            { name: "道格·罗森", avatar: "./assets/guests/doug-rosen.png", persona: "persona-doug" },
+            { name: "Cass 曦和", avatar: "./assets/guests/xihe.png", persona: "persona-xihe" },
+            { name: "明石介", avatar: "./assets/guests/akashi-kai.png", persona: "persona-akashi" }
+        ];
+
+        const picker = document.getElementById("avatar-picker");
+        const waGroupAvatars = document.getElementById("wa-group-avatars");
+        const waSubtitle = document.getElementById("wa-subtitle");
+        const waBody = document.getElementById("wa-body");
+        const waInput = document.getElementById("wa-input");
+        const waSend = document.getElementById("wa-send");
+        const backLink = document.getElementById("back-link");
+        const particleLayer = document.getElementById("particle-layer");
+
+        let selected = ["Cass 曦和", "道格·罗森", "苏格拉翁"];
+        const particles = [];
+
+        function getPerson(name) {
+            return PEOPLE.find((item) => item.name === name);
+        }
+
+        function renderGroupHeader() {
+            waGroupAvatars.innerHTML = selected.map((name) => {
+                const person = getPerson(name);
+                return `
+                    <div class="wa-mini ${person.persona}">
+                        <img src="${person.avatar}" alt="${person.name}">
+                    </div>
+                `;
+            }).join("");
+            waSubtitle.textContent = `${selected.join("、")} 在线`;
+        }
+
+        function renderPicker() {
+            picker.innerHTML = PEOPLE.map((person) => `
+                <button class="picker-btn ${selected.includes(person.name) ? "active" : ""}" type="button" data-name="${person.name}">
+                    <div class="picker-avatar ${person.persona}">
+                        <img src="${person.avatar}" alt="${person.name}">
+                    </div>
+                    <div class="picker-name">${person.name}</div>
+                </button>
+            `).join("");
+
+            picker.querySelectorAll(".picker-btn").forEach((button) => {
+                button.addEventListener("click", () => togglePerson(button.dataset.name));
+            });
+        }
+
+        function togglePerson(name) {
+            const exists = selected.includes(name);
+
+            if (exists) {
+                if (selected.length === 1) return;
+                selected = selected.filter((item) => item !== name);
+            } else {
+                if (selected.length >= 3) {
+                    selected = [...selected.slice(1), name];
+                } else {
+                    selected = [...selected, name];
+                }
+            }
+
+            while (selected.length < 3) {
+                const fallback = PEOPLE.find((person) => !selected.includes(person.name));
+                if (!fallback) break;
+                selected.push(fallback.name);
+            }
+
+            selected = selected.slice(0, 3);
+            renderGroupHeader();
+            renderPicker();
+        }
+
+        function detectTopic(input) {
+            const text = input.trim();
+            const keywordMap = window.ANSWER_GENERAL?.keywordMap || {};
+            let bestTopic = "AI与未来";
+            let bestScore = 0;
+
+            for (const [topic, keywords] of Object.entries(keywordMap)) {
+                let score = 0;
+                keywords.forEach((keyword) => {
+                    if (text.includes(keyword)) score += keyword.length;
+                });
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestTopic = topic;
+                }
+            }
+
+            return bestTopic;
+        }
+
+        function pickReply(personName, topic) {
+            const personAnswers = window.ANSWER_GENERAL?.general?.[personName] || {};
+            const list = personAnswers[topic] || personAnswers["AI与未来"] || [];
+            if (!list.length) return "这个问题我还想再琢磨一下。";
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function nowTime() {
+            const date = new Date();
+            return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+        }
+
+        function appendMessage(type, speaker, text) {
+            const item = document.createElement("div");
+            item.className = `wa-message ${type}`;
+            item.innerHTML = `
+                ${type === "reply" ? `<div class="wa-speaker">${speaker}</div>` : ""}
+                <div class="wa-text">${text}</div>
+                <div class="wa-time">${nowTime()}</div>
+            `;
+            waBody.appendChild(item);
+            waBody.scrollTop = waBody.scrollHeight;
+        }
+
+        function delay(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        async function sendMessage() {
+            const text = waInput.value.trim();
+            if (!text) return;
+
+            const topic = detectTopic(text);
+            appendMessage("user", "你", text);
+            waInput.value = "";
+            waInput.disabled = true;
+            waSend.disabled = true;
+
+            for (const personName of selected) {
+                await delay(420);
+                appendMessage("reply", `${personName} · ${topic}`, pickReply(personName, topic));
+            }
+
+            waInput.disabled = false;
+            waSend.disabled = false;
+            waInput.focus();
+        }
+
+        waSend.addEventListener("click", sendMessage);
+        waInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+
+        backLink.addEventListener("click", (event) => {
+            event.preventDefault();
+            window.location.href = "./page2.html";
+        });
+
+        function buildParticles() {
+            particleLayer.innerHTML = "";
+            particles.length = 0;
+
+            for (let i = 0; i < 18; i += 1) {
+                const node = document.createElement("span");
+                node.className = "particle";
+                const size = 6 + Math.random() * 10;
+                node.style.width = `${size}px`;
+                node.style.height = `${size}px`;
+                particleLayer.appendChild(node);
+
+                particles.push({
+                    node,
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    vx: (Math.random() - 0.5) * 0.08,
+                    vy: -0.03 - Math.random() * 0.08,
+                    sway: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function animateParticles() {
+            particles.forEach((particle) => {
+                particle.sway += 0.01;
+                particle.x += particle.vx + Math.sin(particle.sway) * 0.06;
+                particle.y += particle.vy;
+
+                if (particle.y < -20) {
+                    particle.y = window.innerHeight + 20;
+                    particle.x = Math.random() * window.innerWidth;
+                }
+
+                if (particle.x < -20) particle.x = window.innerWidth + 20;
+                if (particle.x > window.innerWidth + 20) particle.x = -20;
+
+                particle.node.style.transform = `translate3d(${particle.x}px, ${particle.y}px, 0)`;
+            });
+
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener("resize", buildParticles);
+
+        renderGroupHeader();
+        renderPicker();
+        buildParticles();
+        animateParticles();
+    </script>
+</body>
+</html>

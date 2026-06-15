@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discussion Hours - 经典悖论</title>
+    <style>
+        :root {
+            --bg-1: #eef5ff;
+            --bg-2: #dfeaff;
+            --bg-3: #d5e2fb;
+            --ink: #101827;
+            --muted: #647491;
+            --blue: #4b8dff;
+            --line: rgba(168, 194, 239, 0.72);
+            --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            --title-font: "Bahnschrift", "Segoe UI Variable Display", "Trebuchet MS", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: var(--ui-font);
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 18% 18%, rgba(255,255,255,0.96) 0, rgba(255,255,255,0.34) 16%, transparent 34%),
+                radial-gradient(circle at 82% 16%, rgba(255,255,255,0.84) 0, rgba(255,255,255,0.18) 18%, transparent 34%),
+                radial-gradient(circle at 30% 78%, rgba(175, 206, 255, 0.18) 0, transparent 35%),
+                linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
+            position: relative;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(90px);
+            opacity: 0.48;
+            z-index: 0;
+        }
+
+        body::before {
+            width: 320px;
+            height: 320px;
+            left: -8%;
+            top: 14%;
+            background: rgba(184, 214, 255, 0.38);
+        }
+
+        body::after {
+            width: 360px;
+            height: 360px;
+            right: -7%;
+            bottom: 8%;
+            background: rgba(214, 228, 255, 0.34);
+        }
+
+        @keyframes orbitShift {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+            50% { transform: translate3d(10px, -8px, 0) rotate(2deg) scale(1.02); }
+            100% { transform: translate3d(-8px, 10px, 0) rotate(-2deg) scale(0.985); }
+        }
+
+        @keyframes veilShift {
+            0% { transform: translate3d(0, 0, 0); opacity: 0.32; }
+            50% { transform: translate3d(10px, -6px, 0); opacity: 0.46; }
+            100% { transform: translate3d(-12px, 12px, 0); opacity: 0.34; }
+        }
+
+        .bg-orbits {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-orbits::before,
+        .bg-orbits::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .bg-orbits::before {
+            background:
+                radial-gradient(circle at 68% 32%, transparent 0 10%, rgba(86, 129, 218, 0.16) 10.2% 10.38%, transparent 10.58% 18%, rgba(86, 129, 218, 0.1) 18.2% 18.34%, transparent 18.54%),
+                radial-gradient(circle at 26% 72%, transparent 0 11%, rgba(86, 129, 218, 0.12) 11.2% 11.36%, transparent 11.56% 19%, rgba(86, 129, 218, 0.08) 19.2% 19.32%, transparent 19.5%);
+            opacity: 0.82;
+            animation: orbitShift 26s ease-in-out infinite alternate;
+        }
+
+        .bg-orbits::after {
+            background:
+                linear-gradient(90deg, transparent 0 22%, rgba(84, 121, 198, 0.07) 22.2%, transparent 22.4%) 0 0 / 100% 100%,
+                linear-gradient(0deg, transparent 0 70%, rgba(255,255,255,0.14) 70.2%, transparent 70.4%) 0 0 / 100% 100%;
+            opacity: 0.45;
+            animation: veilShift 22s ease-in-out infinite alternate;
+        }
+
+        .star-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(62, 97, 172, 0.92) 0%, rgba(62, 97, 172, 0.28) 52%, rgba(62, 97, 172, 0) 76%);
+            opacity: 0.18;
+            will-change: transform;
+        }
+
+        .star-constellation {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 1px solid rgba(102, 140, 218, 0.14);
+            filter: blur(0.1px);
+            animation: orbitShift 20s ease-in-out infinite alternate;
+        }
+
+        .page {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 18px 26px 18px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 14px;
+        }
+
+        .back-link {
+            color: #315ea6;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+        .page-kicker {
+            font-size: 13px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #5e7298;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .sidebar {
+            padding: 2px 0 0;
+        }
+
+        .topic-stack {
+            display: grid;
+            gap: 8px;
+        }
+
+        .topic-item {
+            border: 0;
+            background: rgba(255,255,255,0.34);
+            color: #17233b;
+            border-radius: 20px;
+            min-height: 64px;
+            padding: 0 18px;
+            text-align: left;
+            font-size: 16px;
+            line-height: 1.2;
+            cursor: pointer;
+            box-shadow: 0 12px 28px rgba(148, 176, 228, 0.12);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+            border: 2px solid rgba(255,255,255,0.22);
+        }
+
+        .topic-item:hover,
+        .topic-item.active {
+            transform: translateY(-2px);
+            border-color: rgba(73, 130, 255, 0.9);
+            box-shadow: 0 12px 30px rgba(87, 132, 222, 0.16), 0 0 0 1px rgba(92, 146, 255, 0.22) inset;
+            background: rgba(255,255,255,0.44);
+        }
+
+        .topic-item .char {
+            display: inline-block;
+            transition: color 0.14s ease, text-shadow 0.14s ease, transform 0.14s ease;
+        }
+
+        .topic-item:hover .char {
+            color: #0f1f3f;
+            text-shadow:
+                0 0 0.6px rgba(14, 29, 64, 0.95),
+                0 0 8px rgba(88, 138, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .content {
+            min-height: 760px;
+            padding: 4px 6px 0 0;
+            display: grid;
+            grid-template-rows: auto auto 1fr auto;
+        }
+
+        .hero-title {
+            margin: 8px 0 0;
+            text-align: center;
+            font-family: var(--title-font);
+            font-size: clamp(44px, 4.8vw, 64px);
+            letter-spacing: 0.14em;
+            color: #08090c;
+            font-weight: 700;
+        }
+
+        .hero-subtitle {
+            margin: 10px 0 0;
+            text-align: center;
+            font-size: clamp(22px, 2vw, 34px);
+            letter-spacing: 0.18em;
+            color: #111316;
+        }
+
+        .divider {
+            position: relative;
+            width: min(700px, 86%);
+            height: 22px;
+            margin: 18px auto 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            position: absolute;
+            top: 10px;
+            width: calc(50% - 28px);
+            height: 2px;
+            background: rgba(74, 129, 245, 0.82);
+        }
+
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+
+        .divider-dot {
+            position: absolute;
+            left: 50%;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            background: #477ff4;
+            box-shadow: 0 0 0 6px rgba(71, 127, 244, 0.08);
+        }
+
+        .description {
+            width: min(820px, 92%);
+            margin: 18px auto 0;
+            text-align: center;
+            font-size: clamp(17px, 1.55vw, 24px);
+            line-height: 2.15;
+            letter-spacing: 0.01em;
+            color: #11151b;
+        }
+
+        .description p {
+            margin: 0;
+        }
+
+        .quote-author {
+            margin-top: 12px;
+            text-align: right;
+            font-size: 17px;
+            color: #2a3d67;
+            letter-spacing: 0.12em;
+        }
+
+        .answer-stage {
+            position: relative;
+            width: min(1080px, 96%);
+            margin: 28px auto 0;
+            min-height: 228px;
+            padding-top: 92px;
+        }
+
+        .answer-bubble {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: min(500px, calc(100% - 20px));
+            min-height: 92px;
+            padding: 12px 14px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(247,250,255,.92) 100%);
+            border: 1.8px solid rgba(153,188,255,.82);
+            box-shadow: 0 18px 34px rgba(105,133,183,.12), inset 0 1px 0 rgba(255,255,255,.88);
+            color: #16243d;
+            font-size: 12px;
+            line-height: 1.52;
+            opacity: 0;
+            transform: translateX(-50%) translateY(-4px) scale(.985);
+            transition: left .14s cubic-bezier(.22,.9,.24,1), opacity .14s ease, transform .14s ease;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .answer-bubble.is-visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0) scale(1);
+        }
+
+        .answer-bubble::after {
+            content: "";
+            position: absolute;
+            left: var(--tail-x, 50%);
+            bottom: -8px;
+            width: 14px;
+            height: 14px;
+            background: rgba(247,250,255,.96);
+            border-right: 1.8px solid rgba(153,188,255,.82);
+            border-bottom: 1.8px solid rgba(153,188,255,.82);
+            transform: translateX(-50%) rotate(45deg);
+        }
+
+        .guest-row {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: nowrap;
+        }
+
+        .guest-button {
+            border: 0;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.16s ease;
+        }
+
+        .guest-button:hover,
+        .guest-button:focus-visible {
+            transform: translateY(-4px) scale(1.03);
+            outline: none;
+        }
+
+        .guest-frame {
+            width: 116px;
+            height: 116px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 48% 34%, rgba(255,255,255,0.95) 0%, rgba(239,244,255,0.92) 100%);
+            border: 5px solid rgba(236,242,255,0.88);
+            box-shadow: 0 12px 24px rgba(121, 146, 198, 0.12), inset 0 0 0 2px rgba(196, 212, 244, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .guest-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            transform: translate(var(--img-x, 0), var(--img-y, 0)) scale(var(--img-scale, 1));
+        }
+
+        .guest-name {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #1f355d;
+            letter-spacing: 0.03em;
+        }
+
+        .persona-lin { --img-scale: 1.02; --img-y: 16px; }
+        .persona-vera { --img-scale: 1.18; --img-y: 10px; }
+        .persona-su { --img-scale: 1.22; --img-y: 12px; }
+        .persona-chen { --img-scale: 1.18; --img-y: 10px; }
+        .persona-doug { --img-scale: 1.32; --img-y: 14px; --img-x: 2px; }
+        .persona-xihe { --img-scale: 1.18; --img-y: 10px; }
+        .persona-akashi { --img-scale: 1.18; --img-y: 12px; }
+
+        @media (max-width: 1360px) {
+            .layout { grid-template-columns: 232px minmax(0, 1fr); gap: 18px; }
+            .topic-item { min-height: 58px; font-size: 14px; padding: 0 14px; }
+            .guest-row { gap: 10px; }
+            .guest-frame { width: 104px; height: 104px; }
+        }
+
+        @media (max-width: 1100px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { order: 1; }
+            .content { order: 2; min-height: auto; }
+            .topic-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .answer-stage { padding-top: 132px; }
+            .guest-row { flex-wrap: wrap; }
+        }
+
+        @media (max-width: 720px) {
+            .page { padding: 18px 14px 28px; }
+            .topic-stack { grid-template-columns: 1fr; }
+            .hero-title { letter-spacing: 0.08em; font-size: 42px; }
+            .hero-subtitle { font-size: 26px; letter-spacing: 0.14em; }
+            .description { font-size: 18px; line-height: 1.8; }
+            .answer-bubble { width: calc(100% - 12px); font-size: 12px; }
+            .guest-frame { width: 104px; height: 104px; }
+            .guest-name { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orbits" aria-hidden="true"></div>
+    <div class="star-layer" id="star-layer" aria-hidden="true">
+        <span class="star-constellation" style="left: 8%; top: 12%;"></span>
+        <span class="star-constellation" style="right: 10%; top: 18%; width: 220px; height: 220px; animation-duration: 28s;"></span>
+        <span class="star-constellation" style="left: 28%; bottom: 10%; width: 180px; height: 180px; animation-duration: 24s;"></span>
+    </div>
+    <main class="page">
+        <div class="topbar">
+            <a class="back-link" href="./page2.html">← 返回上一页</a>
+            <div class="page-kicker">Paradox Detail Explorer</div>
+        </div>
+
+        <section class="layout">
+            <aside class="sidebar">
+                <div class="topic-stack" id="topic-list"></div>
+            </aside>
+
+            <section class="content">
+                <h1 class="hero-title" id="hero-title"></h1>
+                <div class="hero-subtitle" id="hero-subtitle"></div>
+                <div class="divider"><span class="divider-dot"></span></div>
+
+                <div class="description">
+                    <p id="description-text"></p>
+                    <div class="quote-author" id="quote-author"></div>
+                </div>
+
+                <div class="answer-stage" id="answer-stage">
+                    <div class="answer-bubble" id="answer-bubble">
+                        <div id="answer-copy">把鼠标移到头像上，看看 ta 会如何回应这个悖论。</div>
+                    </div>
+                    <div class="guest-row" id="guest-row">
+                        <button class="guest-button" type="button" data-person="林怀瑾">
+                            <span class="guest-frame persona-lin"><img src="./assets/guests/lin-huaijin.png" alt="林怀瑾"></span>
+                            <div class="guest-name">林怀瑾</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="维拉·柯尔">
+                            <span class="guest-frame persona-vera"><img src="./assets/guests/vera.png" alt="维拉·柯尔"></span>
+                            <div class="guest-name">维拉·柯尔</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="苏格拉翁">
+                            <span class="guest-frame persona-su"><img src="./assets/guests/sugelaweng.png" alt="苏格拉翁"></span>
+                            <div class="guest-name">苏格拉翁</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="陈砚秋">
+                            <span class="guest-frame persona-chen"><img src="./assets/guests/chen-yanqiu.png" alt="陈砚秋"></span>
+                            <div class="guest-name">陈砚秋</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="道格·罗森">
+                            <span class="guest-frame persona-doug"><img src="./assets/guests/doug-rosen.png" alt="道格·罗森"></span>
+                            <div class="guest-name">道格·罗森</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="Cass 曦和">
+                            <span class="guest-frame persona-xihe"><img src="./assets/guests/xihe.png" alt="Cass 曦和"></span>
+                            <div class="guest-name">Cass 曦和</div>
+                        </button>
+                        <button class="guest-button" type="button" data-person="明石介">
+                            <span class="guest-frame persona-akashi"><img src="./assets/guests/akashi-kai.png" alt="明石介"></span>
+                            <div class="guest-name">明石介</div>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script src="./answers-data.js"></script>
+    <script>
+        const PARADOX_DATA = {
+            "中文屋实验": {
+                en: "THE CHINESE ROOM",
+                text: "一个人被锁在房间里，只有一本中文字符规则手册。外面递进中文纸条，他完全不懂中文，但能按手册的规则递出答案。外人看来他“懂”中文，实际上他只是机械执行符号操作。这种纯符号操作真的等同于“理解”吗？",
+                author: "约翰·塞尔"
+            },
+            "电车难题": {
+                en: "THE TROLLEY PROBLEM",
+                text: "一辆失控的有轨电车正冲向轨道上的五个人。你可以扳动道岔，让电车转向另一条只有一个人的轨道。是否应该牺牲一人救五人？在无法两全的情况下，选择的标准究竟该是数量最大化，还是“不主动伤人”的绝对原则？",
+                author: "菲利帕·福特"
+            },
+            "忒修斯之船": {
+                en: "THE SHIP OF THESEUS",
+                text: "忒修斯王远航归来，那艘船每块木板都逐渐被替换。最终所有零件都换新了，它还是原来的船吗？如果把换下的旧木板重新组装，哪一艘才是真船？一个物体在连续变化中，究竟凭什么标准判断它仍然是它自己？",
+                author: "古希腊传说"
+            },
+            "洞穴寓言": {
+                en: "THE ALLEGORY OF THE CAVE",
+                text: "囚徒从小被锁在洞穴里，只能看到墙壁上由火光投射的影子，以为影子就是真实世界。有人挣脱锁链走出洞穴，看到太阳下的真实事物，回来告诉同伴，却被嘲笑甚至杀死。人们真的愿意走出认知的舒适区，去拥抱可能带来痛苦的真相吗？",
+                author: "柏拉图"
+            },
+            "缸中之脑": {
+                en: "THE BRAIN IN A VAT",
+                text: "你的大脑被科学家取出，放进营养液缸里，电极连接电脑，向你模拟出一整套感官体验。你完全无法分辨自己是真实的人还是缸中之脑。我们有什么确凿的理由相信自己的感官不是被模拟出来的？",
+                author: "希拉里·普特南"
+            },
+            "莫拉维克悖论": {
+                en: "MORAVEC'S PARADOX",
+                text: "让计算机在智力竞赛中战胜人类很容易，但让它在儿童级别的感知运动任务中表现良好却极难。人类认为困难的高阶推理，对 AI 简单；人类觉得简单的本能动作，对 AI 却极其复杂。我们是否错误地定义了“智能”的难度标尺？",
+                author: "汉斯·莫拉维克"
+            },
+            "罗素茶壶": {
+                en: "RUSSELL'S TEAPOT",
+                text: "如果我说火星与地球之间有一个瓷茶壶绕太阳转，没人能证伪它，但没有人应该因此相信茶壶存在。对于无法被经验证伪的断言，举证责任究竟该由谁承担？仅仅是“无法证明不存在”，就能成为相信的理由吗？",
+                author: "伯特兰·罗素"
+            },
+            "数字分身悖论": {
+                en: "THE DIGITAL DOUBLE",
+                text: "一台机器扫描你的身体和大脑的每一个原子，完美复制出一个跟你完全一样的副本。然后原版被销毁。醒来的那个副本是“你”吗？如果你和副本同时存在，谁才是真正的你？人格的同一性究竟依赖于什么？",
+                author: "德里克·帕菲特"
+            },
+            "无知之幕": {
+                en: "THE VEIL OF IGNORANCE",
+                text: "设计社会规则时，所有人都被一块“无知之幕”遮住，不知道自己将落在社会的哪个位置。此时人们往往会选择最能保护弱势者的制度，因为谁都有可能成为弱者。这种无知状态真的能导出人人接受的公平正义吗？",
+                author: "约翰·罗尔斯"
+            },
+            "算法异化": {
+                en: "ALGORITHMIC ALIENATION",
+                text: "人类自己创造的算法系统反过来支配人的行为与思维。你的喜好、选择、甚至情绪都被预测和诱导。你不再使用工具，而是被工具使用。当工具开始塑造主人的欲望，人还能保持真正的自主性吗？",
+                author: "技术批判视角"
+            },
+            "哥德尔不完备定理": {
+                en: "GODEL'S INCOMPLETENESS",
+                text: "任何能够表达自然数算术的形式系统，都存在一个不可判定的命题。它在该系统内既不能被证明为真，也不能被证明为假。这意味着系统永远不完备，总有真理超越形式规则。人类的心智是否也受这种不完备性的限制？",
+                author: "库尔特·哥德尔"
+            },
+            "AI存在主义困境": {
+                en: "THE AI EXISTENTIAL DILEMMA",
+                text: "当机器能够替代人类完成大部分劳动、创造甚至思考，人类的价值何在？如果一切都可以外包给 AI，我们还能找到属于自己的“推石”吗？意义是需要自己编织的，还是可以被算法计算出来的？",
+                author: "存在主义追问"
+            }
+        };
+
+        const TOPICS = Object.keys(PARADOX_DATA);
+        const PERSON_KEYS = ["林怀瑾", "维拉·柯尔", "苏格拉翁", "陈砚秋", "道格·罗森", "Cass 曦和", "明石介"];
+        const PERSON_ALIASES = {
+            "林怀瑾": ["林怀瑾", "æž—æ€€ç‘¾"],
+            "维拉·柯尔": ["维拉·柯尔", "维拉", "ç»´æ‹‰Â·æŸ¯å°”", "ç»´æ‹‰"],
+            "苏格拉翁": ["苏格拉翁", "è‹æ ¼æ‹‰ç¿"],
+            "陈砚秋": ["陈砚秋", "é™ˆç šç§‹"],
+            "道格·罗森": ["道格·罗森", "é“æ ¼Â·ç½—æ£®"],
+            "Cass 曦和": ["Cass 曦和", "Cass", "Cass æ›¦å’Œ", "æ›¦å’Œ"],
+            "明石介": ["明石介", "æ˜ŽçŸ³ä»‹"]
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const currentTopic = TOPICS.includes(params.get("topic")) ? params.get("topic") : "中文屋实验";
+
+        const topicList = document.getElementById("topic-list");
+        const heroTitle = document.getElementById("hero-title");
+        const heroSubtitle = document.getElementById("hero-subtitle");
+        const descriptionText = document.getElementById("description-text");
+        const quoteAuthor = document.getElementById("quote-author");
+        const answerStage = document.getElementById("answer-stage");
+        const answerBubble = document.getElementById("answer-bubble");
+        const answerCopy = document.getElementById("answer-copy");
+        const guestButtons = Array.from(document.querySelectorAll(".guest-button"));
+        let activeGuest = null;
+
+        function wrapChars(text) {
+            return text.split("").map((char) => `<span class="char">${char === " " ? "&nbsp;" : char}</span>`).join("");
+        }
+
+        function renderTopics() {
+            topicList.innerHTML = TOPICS.map((topic) => `
+                <button class="topic-item${topic === currentTopic ? " active" : ""}" type="button" data-topic="${topic}">
+                    <span>${wrapChars(topic)}</span>
+                </button>
+            `).join("");
+
+            topicList.querySelectorAll(".topic-item").forEach((button) => {
+                button.addEventListener("click", () => {
+                    window.location.href = `./page3.html?topic=${encodeURIComponent(button.dataset.topic)}`;
+                });
+            });
+        }
+
+        function renderContent() {
+            const entry = PARADOX_DATA[currentTopic];
+            heroTitle.textContent = entry.en;
+            heroSubtitle.textContent = currentTopic;
+            descriptionText.textContent = entry.text;
+            quoteAuthor.textContent = `----- ${entry.author}`;
+        }
+
+        function readAnswerData(person, topic) {
+            const root = window.ANSWER_DATA?.topics || {};
+            const aliases = PERSON_ALIASES[person] || [person];
+
+            for (const alias of aliases) {
+                const personData = root[alias];
+                if (!personData) continue;
+                const exact = personData[topic];
+                if (Array.isArray(exact) && exact.length) return exact;
+            }
+
+            return [];
+        }
+
+        function getAnswer(person, topic) {
+            const list = readAnswerData(person, topic);
+            if (list.length) {
+                return list[Math.floor(Math.random() * list.length)];
+            }
+            return "这里将显示该人物对当前悖论的回答。";
+        }
+
+        function positionBubble(target) {
+            if (!target) {
+                answerBubble.style.left = "50%";
+                answerBubble.style.setProperty("--tail-x", "50%");
+                answerBubble.classList.remove("is-visible");
+                return;
+            }
+
+            const stageRect = answerStage.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            const bubbleWidth = answerBubble.offsetWidth || 520;
+            const center = targetRect.left - stageRect.left + targetRect.width / 2;
+            const min = bubbleWidth / 2 + 10;
+            const max = stageRect.width - bubbleWidth / 2 - 10;
+            const left = Math.min(Math.max(center, min), max);
+            const tailX = center - (left - bubbleWidth / 2);
+
+            answerBubble.style.left = `${left}px`;
+            answerBubble.style.setProperty("--tail-x", `${tailX}px`);
+            answerBubble.classList.add("is-visible");
+        }
+
+        function activateGuest(button) {
+            activeGuest = button;
+            answerCopy.textContent = getAnswer(button.dataset.person, currentTopic);
+            requestAnimationFrame(() => positionBubble(button));
+        }
+
+        function resetGuest() {
+            activeGuest = null;
+            answerCopy.textContent = "把鼠标移到头像上，看看 ta 会如何回应这个悖论。";
+            requestAnimationFrame(() => positionBubble(null));
+        }
+
+        renderTopics();
+        renderContent();
+
+        guestButtons.forEach((button) => {
+            button.addEventListener("mouseenter", () => activateGuest(button));
+            button.addEventListener("focus", () => activateGuest(button));
+            button.addEventListener("mouseleave", resetGuest);
+            button.addEventListener("blur", resetGuest);
+        });
+
+        window.addEventListener("resize", () => {
+            if (activeGuest) {
+                requestAnimationFrame(() => positionBubble(activeGuest));
+            }
+        });
+
+        (() => {
+            const layer = document.getElementById("star-layer");
+            if (!layer) return;
+
+            const count = window.innerWidth < 900 ? 14 : 24;
+            const stars = [];
+
+            for (let i = 0; i < count; i += 1) {
+                const star = document.createElement("span");
+                star.className = "star";
+                const size = 6 + Math.random() * 14;
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${x}px`;
+                star.style.top = `${y}px`;
+                star.style.opacity = `${0.08 + Math.random() * 0.16}`;
+                layer.appendChild(star);
+
+                stars.push({
+                    el: star,
+                    x,
+                    y,
+                    phase: Math.random() * Math.PI * 2,
+                    radiusX: 8 + Math.random() * 22,
+                    radiusY: 10 + Math.random() * 26,
+                    speed: 0.004 + Math.random() * 0.006
+                });
+            }
+
+            function animate() {
+                stars.forEach((star) => {
+                    star.phase += star.speed;
+                    const dx = Math.cos(star.phase) * star.radiusX;
+                    const dy = Math.sin(star.phase * 0.82) * star.radiusY;
+                    star.el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                });
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</body>
+</html>
